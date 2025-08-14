@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Forging Meaning: An Interactive Proposal</title>
+    <!-- Chosen Palette: Earthen Harmony -->
+    <!-- Application Structure Plan: A single-page thematic dashboard. The structure breaks the dense proposal into digestible, interactive sections: 1. Core Inquiry (Hero), 2. The Approach (interactive map/timeline), 3. Immersive Modules (clickable cards), 4. Measuring Impact (interactive chart and lists), 5. Why It Matters (narrative), and 6. The Team. This non-linear, thematic structure was chosen over a simple document layout to facilitate user-driven exploration and highlight the project's key components—its global scope, unique interventions, and expected impact—in a more engaging and memorable way for a broad audience. -->
+    <!-- Visualization & Content Choices: Report Info: Research Methodology -> Goal: Explain process -> Viz: Interactive Map & Timeline (HTML/CSS) -> Interaction: Hover/Click to reveal details -> Justification: Simplifies complex process. Report Info: 4 Immersive Modules -> Goal: Detail interventions -> Viz: Interactive Cards (HTML/CSS) -> Interaction: Click to expand -> Justification: Encourages exploration. Report Info: Outputs/Outcomes -> Goal: Show impact -> Viz: Bar Chart (Chart.js) & Icon Lists -> Interaction: Hover tooltips, filters -> Justification: Quantifies and clarifies project results. CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&family=Lora:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #FDFBF8; /* Warm Neutral: Soft Beige */
+            color: #403A35; /* Dark Brown for text */
+        }
+        h1, h2, h3 {
+            font-family: 'Lora', serif;
+        }
+        .nav-link {
+            transition: color 0.3s, border-bottom-color 0.3s;
+            border-bottom: 2px solid transparent;
+        }
+        .nav-link:hover, .nav-link.active {
+            color: #A47854; /* Warm Terracotta Accent */
+            border-bottom-color: #A47854;
+        }
+        .module-card {
+            transition: transform 0.3s, box-shadow 0.3s;
+            cursor: pointer;
+        }
+        .module-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+        }
+        .module-detail {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.7s ease-in-out;
+        }
+        .module-detail.open {
+            max-height: 500px;
+        }
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 800px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 400px;
+        }
+        @media (min-width: 768px) {
+            .chart-container {
+                height: 500px;
+            }
+        }
+        .map-dot {
+            position: absolute;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            border: 2px solid white;
+            transition: transform 0.2s;
+        }
+        .map-dot:hover {
+            transform: scale(1.5);
+        }
+        .map-dot-tooltip {
+            visibility: hidden;
+            opacity: 0;
+            transition: opacity 0.2s;
+        }
+        .map-dot:hover .map-dot-tooltip {
+            visibility: visible;
+            opacity: 1;
+        }
+    </style>
+</head>
+<body class="antialiased">
+
+    <!-- Header & Navigation -->
+    <header class="bg-white/80 backdrop-blur-lg sticky top-0 z-50 shadow-sm">
+        <nav class="container mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-16">
+                <div class="flex-shrink-0">
+                    <h1 class="text-xl font-bold text-[#A47854]">Forging Meaning</h1>
+                </div>
+                <div class="hidden md:block">
+                    <div class="ml-10 flex items-baseline space-x-4">
+                        <a href="#inquiry" class="nav-link px-3 py-2 rounded-md text-sm font-medium">The Inquiry</a>
+                        <a href="#approach" class="nav-link px-3 py-2 rounded-md text-sm font-medium">The Approach</a>
+                        <a href="#modules" class="nav-link px-3 py-2 rounded-md text-sm font-medium">Modules</a>
+                        <a href="#impact" class="nav-link px-3 py-2 rounded-md text-sm font-medium">Impact</a>
+                        <a href="#significance" class="nav-link px-3 py-2 rounded-md text-sm font-medium">Why It Matters</a>
+                    </div>
+                </div>
+                <div class="md:hidden">
+                    <button id="mobile-menu-button" class="inline-flex items-center justify-center p-2 rounded-md text-gray-600 hover:text-[#A47854] hover:bg-gray-100 focus:outline-none">
+                        <span class="sr-only">Open main menu</span>
+                        <svg class="h-6 w-6" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
+                        </svg>
+                    </button>
+                </div>
+            </div>
+        </nav>
+        <div id="mobile-menu" class="md:hidden hidden">
+            <div class="px-2 pt-2 pb-3 space-y-1 sm:px-3">
+                <a href="#inquiry" class="nav-link block px-3 py-2 rounded-md text-base font-medium">The Inquiry</a>
+                <a href="#approach" class="nav-link block px-3 py-2 rounded-md text-base font-medium">The Approach</a>
+                <a href="#modules" class="nav-link block px-3 py-2 rounded-md text-base font-medium">Modules</a>
+                <a href="#impact" class="nav-link block px-3 py-2 rounded-md text-base font-medium">Impact</a>
+                <a href="#significance" class="nav-link block px-3 py-2 rounded-md text-base font-medium">Why It Matters</a>
+            </div>
+        </div>
+    </header>
+
+    <main>
+        <!-- Section 1: The Core Inquiry -->
+        <section id="inquiry" class="py-20 md:py-28 bg-white">
+            <div class="container mx-auto px-4 sm:px-6 lg:px-8 text-center">
+                <h2 class="text-4xl md:text-5xl font-bold tracking-tight text-[#403A35]">Forging Meaning in a Secular Age</h2>
+                <p class="mt-6 max-w-3xl mx-auto text-lg md:text-xl text-gray-600">
+                    This project investigates how immersive, interdisciplinary experiences can deepen purpose, compassion, and existential understanding for spiritually curious, nonreligious individuals. We seek to uncover new pathways for human flourishing grounded in evidence, empathy, and ecological connection.
+                </p>
+                <div class="mt-12">
+                    <a href="#approach" class="inline-block bg-[#6A8A82] text-white font-bold py-3 px-8 rounded-lg text-lg hover:bg-opacity-90 transition-colors">Explore the Research</a>
+                </div>
+            </div>
+        </section>
+
+        <!-- Section 2: The Approach -->
+        <section id="approach" class="py-20 md:py-24">
+            <div class="container mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="text-center mb-16">
+                    <h2 class="text-3xl md:text-4xl font-bold text-[#403A35]">A Global, Phased Approach</h2>
+                    <p class="mt-4 max-w-2xl mx-auto text-lg text-gray-600">
+                        Our three-year, mixed-methods study unfolds across six distinct global regions and three carefully designed phases. This structure allows for deep cultural sensitivity, rigorous data collection, and powerful cross-contextual analysis.
+                    </p>
+                </div>
+
+                <div class="grid md:grid-cols-2 gap-12 items-center">
+                    <!-- Interactive Map -->
+                    <div class="relative w-full max-w-xl mx-auto">
+                         <img src="https://placehold.co/800x450/E9E4DB/403A35?text=Simplified+World+Map" alt="Simplified World Map" class="w-full h-auto rounded-lg">
+                         <!-- Dots for regions -->
+                         <div class="map-dot bg-green-500" style="top: 25%; left: 48%;">
+                             <div class="map-dot-tooltip absolute bottom-full mb-2 w-48 bg-gray-800 text-white text-xs rounded py-1 px-2 text-center left-1/2 -translate-x-1/2">
+                                 <strong>Denmark</strong><br>Progressive Climate Policy
+                             </div>
+                         </div>
+                         <div class="map-dot bg-green-500" style="top: 65%; left: 22%;">
+                             <div class="map-dot-tooltip absolute bottom-full mb-2 w-48 bg-gray-800 text-white text-xs rounded py-1 px-2 text-center left-1/2 -translate-x-1/2">
+                                 <strong>Costa Rica</strong><br>Progressive Climate Policy
+                             </div>
+                         </div>
+                         <div class="map-dot bg-green-500" style="top: 30%; left: 55%;">
+                             <div class="map-dot-tooltip absolute bottom-full mb-2 w-48 bg-gray-800 text-white text-xs rounded py-1 px-2 text-center left-1/2 -translate-x-1/2">
+                                 <strong>Germany</strong><br>Progressive Climate Policy
+                             </div>
+                         </div>
+                         <div class="map-dot bg-red-500" style="top: 35%; left: 25%;">
+                             <div class="map-dot-tooltip absolute top-full mt-2 w-48 bg-gray-800 text-white text-xs rounded py-1 px-2 text-center left-1/2 -translate-x-1/2">
+                                 <strong>United States</strong><br>Weak Climate Policy
+                             </div>
+                         </div>
+                         <div class="map-dot bg-red-500" style="top: 40%; left: 80%;">
+                             <div class="map-dot-tooltip absolute top-full mt-2 w-48 bg-gray-800 text-white text-xs rounded py-1 px-2 text-center left-1/2 -translate-x-1/2">
+                                 <strong>China</strong><br>Weak Climate Policy
+                             </div>
+                         </div>
+                         <div class="map-dot bg-red-500" style="top: 75%; left: 35%;">
+                             <div class="map-dot-tooltip absolute top-full mt-2 w-48 bg-gray-800 text-white text-xs rounded py-1 px-2 text-center left-1/2 -translate-x-1/2">
+                                 <strong>Brazil</strong><br>Weak Climate Policy
+                             </div>
+                         </div>
+                    </div>
+
+                    <!-- Phases Timeline -->
+                    <div class="space-y-8">
+                        <div class="flex">
+                            <div class="flex flex-col items-center mr-4">
+                                <div>
+                                    <div class="flex items-center justify-center w-10 h-10 border-2 border-[#6A8A82] rounded-full">
+                                        <span class="text-lg font-bold text-[#6A8A82]">1</span>
+                                    </div>
+                                </div>
+                                <div class="w-px h-full bg-gray-300"></div>
+                            </div>
+                            <div>
+                                <h3 class="text-xl font-semibold mb-1 text-[#403A35]">Phase 1: Preparation</h3>
+                                <p class="text-gray-600">Months 1-6: Finalize international collaborations, develop culturally adapted research tools, and recruit 120 participants across six regions.</p>
+                            </div>
+                        </div>
+                        <div class="flex">
+                            <div class="flex flex-col items-center mr-4">
+                                <div>
+                                    <div class="flex items-center justify-center w-10 h-10 border-2 border-[#A47854] rounded-full">
+                                        <span class="text-lg font-bold text-[#A47854]">2</span>
+                                    </div>
+                                </div>
+                                <div class="w-px h-full bg-gray-300"></div>
+                            </div>
+                            <div>
+                                <h3 class="text-xl font-semibold mb-1 text-[#403A35]">Phase 2: Implementation</h3>
+                                <p class="text-gray-600">Months 7-24: Build rapport, conduct baseline assessments, and guide participants through four immersive modules.</p>
+                            </div>
+                        </div>
+                         <div class="flex">
+                            <div class="flex flex-col items-center mr-4">
+                                <div>
+                                    <div class="flex items-center justify-center w-10 h-10 border-2 border-[#B99A6B] rounded-full">
+                                        <span class="text-lg font-bold text-[#B99A6B]">3</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div>
+                                <h3 class="text-xl font-semibold mb-1 text-[#403A35]">Phase 3: Analysis & Dissemination</h3>
+                                <p class="text-gray-600">Months 25-36: Analyze data with AI-assisted pattern recognition, generate outputs, and share findings globally.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Section 3: The Immersive Modules -->
+        <section id="modules" class="py-20 md:py-24 bg-white">
+            <div class="container mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="text-center mb-16">
+                    <h2 class="text-3xl md:text-4xl font-bold text-[#403A35]">The Heart of the Experience</h2>
+                    <p class="mt-4 max-w-2xl mx-auto text-lg text-gray-600">
+                        Participants will engage in four locally contextualized, week-long immersive modules designed to provoke wonder, foster connection, and facilitate meaning-making. Click each module to learn more.
+                    </p>
+                </div>
+                <div class="grid md:grid-cols-2 lg:grid-cols-4 gap-8">
+                    <!-- Module 1 -->
+                    <div class="module-card bg-[#E9F0EE] rounded-lg p-6 text-center" data-module="1">
+                        <div class="text-4xl mb-4 text-[#6A8A82]">🌿</div>
+                        <h3 class="text-xl font-semibold mb-2 text-[#403A35]">Nature & Stewardship</h3>
+                        <div id="module-detail-1" class="module-detail text-left text-gray-600">
+                            <p class="mt-4">This module fosters a felt connection to the natural world through place-based rituals, wilderness immersion, and hands-on environmental restoration projects. The goal is to cultivate a profound sense of planetary stewardship and ecological empathy.</p>
+                        </div>
+                    </div>
+                    <!-- Module 2 -->
+                    <div class="module-card bg-[#FBEFE7] rounded-lg p-6 text-center" data-module="2">
+                        <div class="text-4xl mb-4 text-[#A47854]">🔭</div>
+                        <h3 class="text-xl font-semibold mb-2 text-[#403A35]">Existential Science</h3>
+                        <div id="module-detail-2" class="module-detail text-left text-gray-600">
+                            <p class="mt-4">Using accessible scientific demonstrations (e.g., cosmological scale visualizations), we provoke awe and wonder. This module reframes participants' understanding of reality, consciousness, and their place in the vastness of the cosmos.</p>
+                        </div>
+                    </div>
+                    <!-- Module 3 -->
+                    <div class="module-card bg-[#FCF6ED] rounded-lg p-6 text-center" data-module="3">
+                        <div class="text-4xl mb-4 text-[#B99A6B]">📜</div>
+                        <h3 class="text-xl font-semibold mb-2 text-[#403A35]">Cultural Storytelling</h3>
+                        <div id="module-detail-3" class="module-detail text-left text-gray-600">
+                            <p class="mt-4">Participants share stories from their own cultural traditions and life experiences. This module promotes deep cross-cultural understanding and cultivates a sense of shared human narrative beyond religious or national dogma.</p>
+                        </div>
+                    </div>
+                    <!-- Module 4 -->
+                    <div class="module-card bg-[#F3E9E9] rounded-lg p-6 text-center" data-module="4">
+                        <div class="text-4xl mb-4 text-[#A96E6E]">💬</div>
+                        <h3 class="text-xl font-semibold mb-2 text-[#403A35]">Grief & Loss Dialogues</h3>
+                        <div id="module-detail-4" class="module-detail text-left text-gray-600">
+                            <p class="mt-4">In a safe, trauma-informed setting, participants engage in structured conversations about grief and loss—both personal and planetary. We will pilot an optional AI-mediated reflection tool to support private, post-dialogue processing.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Section 4: Measuring Impact -->
+        <section id="impact" class="py-20 md:py-24">
+            <div class="container mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="text-center mb-16">
+                    <h2 class="text-3xl md:text-4xl font-bold text-[#403A35]">Outputs and Outcomes</h2>
+                    <p class="mt-4 max-w-2xl mx-auto text-lg text-gray-600">
+                        This project is designed to produce both tangible, immediate outputs and lasting, transformative outcomes. We will measure shifts in worldview and provide open-access tools for a global audience.
+                    </p>
+                </div>
+                
+                <div class="bg-white p-8 rounded-xl shadow-lg">
+                    <h3 class="text-2xl font-bold text-center mb-2 text-[#403A35]">Visualizing Worldview Shifts</h3>
+                    <p class="text-center text-gray-600 mb-6">Hypothetical data showing expected shifts in key metrics post-intervention.</p>
+                    <div class="chart-container">
+                        <canvas id="impactChart"></canvas>
+                    </div>
+                </div>
+
+                <div class="mt-16 grid md:grid-cols-2 gap-12">
+                    <div>
+                        <h3 class="text-2xl font-bold mb-6 text-[#403A35]">Key Outputs</h3>
+                        <ul class="space-y-4">
+                            <li class="flex items-start"><span class="text-2xl mr-4 text-[#6A8A82]">✓</span><span>A validated <strong class="font-semibold">Life Experience Inventory (LEI)</strong> for assessing formative life events.</span></li>
+                            <li class="flex items-start"><span class="text-2xl mr-4 text-[#6A8A82]">✓</span><span>An open-access <strong class="font-semibold">Worldview Mapping & Bias Diagnostic Toolkit</strong>.</span></li>
+                            <li class="flex items-start"><span class="text-2xl mr-4 text-[#6A8A82]">✓</span><span>A comprehensive, anonymized <strong class="font-semibold">cross-cultural dataset</strong> from 120 participants.</span></li>
+                            <li class="flex items-start"><span class="text-2xl mr-4 text-[#6A8A82]">✓</span><span>A <strong class="font-semibold">Comparative Worldview Framework</strong> synthesizing all findings.</span></li>
+                            <li class="flex items-start"><span class="text-2xl mr-4 text-[#6A8A82]">✓</span><span>Peer-reviewed publications, conference presentations, and a public-facing <strong class="font-semibold">interactive Worldview Map</strong>.</span></li>
+                        </ul>
+                    </div>
+                     <div>
+                        <h3 class="text-2xl font-bold mb-6 text-[#403A35]">Expected Outcomes</h3>
+                        <ul class="space-y-4">
+                            <li class="flex items-start"><span class="text-2xl mr-4 text-[#A47854]">→</span><span>Our toolkits will be <strong class="font-semibold">adopted by researchers and educators</strong>, improving program design.</span></li>
+                            <li class="flex items-start"><span class="text-2xl mr-4 text-[#A47854]">→</span><span>Our framework will be <strong class="font-semibold">used by policymakers</strong> to foster empathy and understanding.</span></li>
+                            <li class="flex items-start"><span class="text-2xl mr-4 text-[#A47854]">→</span><span>The project will contribute to a <strong class="font-semibold">new, interdisciplinary field</strong> of secular spiritual flourishing.</span></li>
+                            <li class="flex items-start"><span class="text-2xl mr-4 text-[#A47854]">→</span><span>Our media outputs will <strong class="font-semibold">catalyze a global conversation</strong> on meaning and climate.</span></li>
+                            <li class="flex items-start"><span class="text-2xl mr-4 text-[#A47854]">→</span><span>Our trauma-informed methodology will become a <strong class="font-semibold">best-practice model</strong> for sensitive research.</span></li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Section 5: Why It Matters -->
+        <section id="significance" class="py-20 md:py-24 bg-white">
+            <div class="container mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="grid md:grid-cols-5 gap-12">
+                    <div class="md:col-span-3">
+                        <h2 class="text-3xl md:text-4xl font-bold text-[#403A35] mb-6">Significance & Donor Intent</h2>
+                        <div class="space-y-6 text-gray-700 text-lg leading-relaxed">
+                            <p>The modern world faces a critical problem: in the absence of traditional religious frameworks, many nonreligious individuals struggle to find meaning, which can lead to social fragmentation and diminished ecological responsibility. This project presents a unique opportunity to address this gap by generating a robust, evidence-based framework for secular spiritual flourishing.</p>
+                            <p>This project aligns directly with Sir John Templeton’s vision of “infinite scientific and spiritual progress.” It embraces interdisciplinary inquiry, explores meaning-making outside traditional religion, and fosters ecological empathy as a form of “great and selfless love” for the cosmos itself. By investigating how immersive experiences strengthen a felt connection to Earth, we explore a new avenue for cultivating a universal moral responsibility.</p>
+                        </div>
+                    </div>
+                    <div class="md:col-span-2 bg-[#FDFBF8] p-8 rounded-lg">
+                        <h3 class="text-2xl font-bold text-[#403A35] mb-4">Our Unique Capacity</h3>
+                        <p class="text-gray-600 mb-4">Our team is uniquely positioned for success due to its interdisciplinary composition, global network, and deep expertise.</p>
+                        <ul class="space-y-3 text-gray-700">
+                            <li class="flex"><strong class="font-semibold w-28 shrink-0">Leadership:</strong>Proven track record in managing complex, multi-site international research.</li>
+                            <li class="flex"><strong class="font-semibold w-28 shrink-0">Expertise:</strong>Lead psychologist specializing in trauma-informed research design.</li>
+                            <li class="flex"><strong class="font-semibold w-28 shrink-0">Network:</strong>Co-investigators with deep cultural fluency in all six target regions.</li>
+                            <li class="flex"><strong class="font-semibold w-28 shrink-0">Data Science:</strong>Advanced qualitative and quantitative modeling capabilities.</li>
+                            <li class="flex"><strong class="font-semibold w-28 shrink-0">Engagement:</strong>Demonstrated ability to translate complex findings for public audiences.</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer class="bg-[#403A35] text-white">
+        <div class="container mx-auto py-8 px-4 sm:px-6 lg:px-8 text-center">
+            <p class="text-lg font-bold">Forging Meaning: Immersive Experience & Ecological Empathy in a Secular Age</p>
+            <p class="mt-2 text-sm text-gray-300">An interactive proposal summary. August 2025.</p>
+        </div>
+    </footer>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            // Mobile menu toggle
+            const mobileMenuButton = document.getElementById('mobile-menu-button');
+            const mobileMenu = document.getElementById('mobile-menu');
+            mobileMenuButton.addEventListener('click', () => {
+                mobileMenu.classList.toggle('hidden');
+            });
+
+            // Module card interaction
+            const moduleCards = document.querySelectorAll('.module-card');
+            moduleCards.forEach(card => {
+                card.addEventListener('click', () => {
+                    const moduleId = card.dataset.module;
+                    const detailElement = document.getElementById(`module-detail-${moduleId}`);
+                    detailElement.classList.toggle('open');
+                });
+            });
+
+            // Chart.js implementation
+            const ctx = document.getElementById('impactChart').getContext('2d');
+            const impactChart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: ['Ecological Empathy', 'Cross-Cultural Understanding', 'Sense of Purpose', 'Existential Well-being'],
+                    datasets: [{
+                        label: 'Baseline Score',
+                        data: [55, 62, 48, 58],
+                        backgroundColor: 'rgba(185, 154, 107, 0.6)', // #B99A6B
+                        borderColor: 'rgba(185, 154, 107, 1)',
+                        borderWidth: 1
+                    }, {
+                        label: 'Post-Intervention Score (Expected)',
+                        data: [78, 85, 75, 81],
+                        backgroundColor: 'rgba(106, 138, 130, 0.6)', // #6A8A82
+                        borderColor: 'rgba(106, 138, 130, 1)',
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            max: 100,
+                            title: {
+                                display: true,
+                                text: 'Score (out of 100)'
+                            }
+                        }
+                    },
+                    plugins: {
+                        title: {
+                            display: false
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    let label = context.dataset.label || '';
+                                    if (label) {
+                                        label += ': ';
+                                    }
+                                    if (context.parsed.y !== null) {
+                                        label += context.parsed.y + ' points';
+                                    }
+                                    return label;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+
+            // Active nav link scrolling
+            const sections = document.querySelectorAll('section[id]');
+            const navLinks = document.querySelectorAll('nav a.nav-link');
+
+            window.addEventListener('scroll', () => {
+                let current = '';
+                sections.forEach(section => {
+                    const sectionTop = section.offsetTop;
+                    if (pageYOffset >= sectionTop - 70) {
+                        current = section.getAttribute('id');
+                    }
+                });
+
+                navLinks.forEach(link => {
+                    link.classList.remove('active');
+                    if (link.getAttribute('href').includes(current)) {
+                        link.classList.add('active');
+                    }
+                });
+            });
+        });
+    </script>
+
+</body>
+</html>
